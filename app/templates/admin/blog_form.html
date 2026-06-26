@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}
+{% block title %}{% if blog %}编辑文章{% else %}新建文章{% endif %} - 律师团队后台{% endblock %}
+{% block content %}
+<div class="header-bar"><h1>{% if blog %}编辑文章{% else %}新建文章{% endif %}</h1></div>
+<form method="POST" style="max-width:700px; background:#fff; padding:24px; border-radius:8px; box-shadow:0 1px 3px rgba(0,0,0,.1);">
+    <div class="form-group">
+        <label>标题</label>
+        <input type="text" name="title" value="{{ blog.title if blog else '' }}" required>
+    </div>
+    <div class="form-group">
+        <label>摘要</label>
+        <textarea name="summary" rows="3">{{ blog.summary if blog else '' }}</textarea>
+    </div>
+    <div class="form-group">
+        <label>详细内容</label>
+        <textarea name="content" rows="12">{{ blog.content if blog else '' }}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">保存</button>
+    <a href="{{ url_for('admin.blogs') }}" class="btn" style="background:#ddd;">取消</a>
+</form>
+{% endblock %}
