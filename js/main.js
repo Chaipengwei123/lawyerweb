@@ -1,264 +1,193 @@
-// ==================== 轮播组件交互逻辑 ====================
+// ==================== API Configuration ====================
+const API_BASE = '';
 
-// 等待DOM加载完成
+// ==================== Toast Notification ====================
+function showToast(message, type) {
+    const existing = document.querySelector('.toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.className = 'toast toast-' + (type || 'success');
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(function() { toast.classList.add('show'); }, 10);
+    setTimeout(function() { toast.classList.remove('show'); setTimeout(function() { toast.remove(); }, 300); }, 3000);
+}
+
+// ==================== Load Cases ====================
+function loadCases() {
+    var grid = document.getElementById('cases-grid');
+    if (!grid) return;
+    fetch(API_BASE + '/api/cases')
+        .then(function(r) { return r.json(); })
+        .then(function(cases) {
+            if (!cases.length) { grid.innerHTML = '<div class="empty-container"><p>暂无案例</p></div>'; return; }
+            grid.innerHTML = cases.map(function(c) {
+                return '<div class="case-card" onclick="window.location.href=\'./case.html?id=' + c.id + '\'">' +
+                    '<div class="case-image">' + (c.image ? '<img src="' + c.image + '" alt="' + c.title + '">' : '') + '</div>' +
+                    '<div class="case-content"><h3>' + c.title + '</h3><p>' + (c.summary || '') + '</p>' +
+                    '<span class="case-tag">' + (c.category || '') + '</span><span class="case-link">查看详情 &rarr;</span></div></div>';
+            }).join('');
+        })
+        .catch(function() { grid.innerHTML = '<div class="error-container"><p>加载失败，请刷新重试</p></div>'; });
+}
+
+// ==================== Load Blogs ====================
+function loadBlogs() {
+    var grid = document.getElementById('blogs-grid');
+    if (!grid) return;
+    fetch(API_BASE + '/api/blogs')
+        .then(function(r) { return r.json(); })
+        .then(function(blogs) {
+            if (!blogs.length) { grid.innerHTML = '<div class="empty-container"><p>暂无文章</p></div>'; return; }
+            grid.innerHTML = blogs.map(function(b) {
+                return '<div class="blog-card">' +
+                    '<div class="blog-content"><h3>' + b.title + '</h3>' +
+                    '<p class="blog-summary">' + (b.summary || '') + '</p>' +
+                    '<p class="blog-date">' + (b.created_at ? new Date(b.created_at).toLocaleDateString('zh-CN') : '') + '</p>' +
+                    '<a href="./blog.html?id=' + b.id + '" class="blog-link">阅读全文 &rarr;</a></div></div>';
+            }).join('');
+        })
+        .catch(function() { grid.innerHTML = '<div class="error-container"><p>加载失败，请刷新重试</p></div>'; });
+}
+
+// ==================== Contact Form ====================
+function initContactForm() {
+    var form = document.getElementById('contact-form');
+    var success = document.getElementById('form-success');
+    if (!form) return;
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        var btn = document.getElementById('submit-btn');
+        var btnText = btn.querySelector('.btn-text');
+        var btnLoading = btn.querySelector('.btn-loading');
+        btnText.style.display = 'none';
+        btnLoading.style.display = 'inline';
+        btn.disabled = true;
+        var data = {
+            name: document.getElementById('contact-name').value.trim(),
+            phone: document.getElementById('contact-phone').value.trim(),
+            email: document.getElementById('contact-email').value.trim(),
+            message: document.getElementById('contact-message').value.trim()
+        };
+        fetch(API_BASE + '/api/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(result) {
+            if (result.error) { showToast(result.error, 'error'); }
+            else { form.style.display = 'none'; success.style.display = 'block'; }
+        })
+        .catch(function() { showToast('提交失败，请稍后重试', 'error'); })
+        .finally(function() {
+            btnText.style.display = 'inline';
+            btnLoading.style.display = 'none';
+            btn.disabled = false;
+        });
+    });
+}
+
+// ==================== Load Case Detail ====================
+function loadCaseDetail() {
+    var container = document.getElementById('case-content');
+    if (!container) return;
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get('id');
+    if (!id) { container.innerHTML = '<div class="error-container"><p>案例不存在</p></div>'; return; }
+    fetch(API_BASE + '/api/cases/' + id)
+        .then(function(r) { if (!r.ok) throw new Error('Not found'); return r.json(); })
+        .then(function(c) {
+            document.title = c.title + ' - 三小只·律师团队';
+            container.innerHTML =
+                '<div class="case-header"><h1>' + c.title + '</h1>' + (c.category ? '<span class="case-tag">' + c.category + '</span>' : '') + '</div>' +
+                (c.image ? '<div class="case-image-large"><img src="' + c.image + '" alt="' + c.title + '"></div>' : '') +
+                '<div class="case-info">' + (c.content || '') + '</div>';
+        })
+        .catch(function() { container.innerHTML = '<div class="error-container"><p>案例不存在或已被删除</p></div>'; });
+}
+
+// ==================== Load Blog Detail ====================
+function loadBlogDetail() {
+    var container = document.getElementById('blog-content');
+    if (!container) return;
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get('id');
+    if (!id) { container.innerHTML = '<div class="error-container"><p>文章不存在</p></div>'; return; }
+    fetch(API_BASE + '/api/blogs/' + id)
+        .then(function(r) { if (!r.ok) throw new Error('Not found'); return r.json(); })
+        .then(function(b) {
+            document.title = b.title + ' - 三小只·律师团队';
+            container.innerHTML =
+                '<div class="case-header"><h1>' + b.title + '</h1>' +
+                '<p class="blog-date">' + (b.created_at ? new Date(b.created_at).toLocaleDateString('zh-CN') : '') + '</p></div>' +
+                '<div class="case-info">' + (b.content || '') + '</div>';
+        })
+        .catch(function() { container.innerHTML = '<div class="error-container"><p>文章不存在或已被删除</p></div>'; });
+}
+
+// ==================== Carousel Component ====================
 document.addEventListener('DOMContentLoaded', function() {
-    // 获取轮播组件相关元素
-    const carousel = document.querySelector('.carousel');
-    const carouselTrack = document.querySelector('.carousel-track');
-    const carouselItems = document.querySelectorAll('.carousel-item');
-    const prevBtn = document.querySelector('.prev-btn');
-    const nextBtn = document.querySelector('.next-btn');
-    const indicators = document.querySelectorAll('.indicator');
-    
-    // 轮播配置参数
-    const config = {
-        autoPlayInterval: 5000,  // 自动播放间隔时间（毫秒）
-        transitionDuration: 500  // 过渡动画时间（毫秒）
-    };
-    
-    // 轮播状态变量
-    let currentIndex = 0;
-    let autoPlayTimer = null;
-    let isPaused = false;
-    
-    /**
-     * 切换到指定的轮播项
-     * @param {number} index - 目标轮播项的索引
-     */
+    var carousel = document.querySelector('.carousel');
+    var carouselTrack = document.querySelector('.carousel-track');
+    var carouselItems = document.querySelectorAll('.carousel-item');
+    var prevBtn = document.querySelector('.prev-btn');
+    var nextBtn = document.querySelector('.next-btn');
+    var indicators = document.querySelectorAll('.indicator');
+    var currentIndex = 0;
+    var autoPlayTimer = null;
+    var isPaused = false;
+    var config = { autoPlayInterval: 5000 };
+
     function goToSlide(index) {
-        // 确保索引在有效范围内
-        if (index < 0) {
-            index = carouselItems.length - 1;
-        } else if (index >= carouselItems.length) {
-            index = 0;
-        }
-        
-        // 更新当前索引
+        if (index < 0) index = carouselItems.length - 1;
+        else if (index >= carouselItems.length) index = 0;
         currentIndex = index;
-        
-        // 移动轮播轨道
-        const translateX = -(currentIndex * 100);
-        carouselTrack.style.transform = `translateX(${translateX}%)`;
-        
-        // 更新轮播项的激活状态
-        carouselItems.forEach((item, i) => {
-            item.classList.toggle('active', i === currentIndex);
-        });
-        
-        // 更新指示器的激活状态
-        indicators.forEach((indicator, i) => {
-            indicator.classList.toggle('active', i === currentIndex);
-        });
+        carouselTrack.style.transform = 'translateX(' + (-(currentIndex * 100)) + '%)';
+        carouselItems.forEach(function(item, i) { item.classList.toggle('active', i === currentIndex); });
+        indicators.forEach(function(ind, i) { ind.classList.toggle('active', i === currentIndex); });
     }
-    
-    /**
-     * 切换到下一张轮播项
-     */
-    function nextSlide() {
-        goToSlide(currentIndex + 1);
-    }
-    
-    /**
-     * 切换到上一张轮播项
-     */
-    function prevSlide() {
-        goToSlide(currentIndex - 1);
-    }
-    
-    /**
-     * 开始自动播放
-     */
-    function startAutoPlay() {
-        if (autoPlayTimer) {
-            clearInterval(autoPlayTimer);
-        }
-        autoPlayTimer = setInterval(nextSlide, config.autoPlayInterval);
-        isPaused = false;
-    }
-    
-    /**
-     * 停止自动播放
-     */
-    function stopAutoPlay() {
-        if (autoPlayTimer) {
-            clearInterval(autoPlayTimer);
-            autoPlayTimer = null;
-        }
-        isPaused = true;
-    }
-    
-    /**
-     * 鼠标悬停时暂停自动播放
-     */
-    function handleMouseEnter() {
-        stopAutoPlay();
-    }
-    
-    /**
-     * 鼠标离开时恢复自动播放
-     */
-    function handleMouseLeave() {
-        startAutoPlay();
-    }
-    
-    // ==================== 事件监听器绑定 ====================
-    
-    // 上一张按钮点击事件
-    if (prevBtn) {
-        prevBtn.addEventListener('click', function() {
-            prevSlide();
-            // 点击后重新开始自动播放计时
-            if (!isPaused) {
-                startAutoPlay();
-            }
-        });
-    }
-    
-    // 下一张按钮点击事件
-    if (nextBtn) {
-        nextBtn.addEventListener('click', function() {
-            nextSlide();
-            // 点击后重新开始自动播放计时
-            if (!isPaused) {
-                startAutoPlay();
-            }
-        });
-    }
-    
-    // 指示器点击事件
-    indicators.forEach((indicator, index) => {
-        indicator.addEventListener('click', function() {
-            goToSlide(index);
-            // 点击后重新开始自动播放计时
-            if (!isPaused) {
-                startAutoPlay();
-            }
-        });
-    });
-    
-    // 鼠标悬停暂停自动播放
-    if (carousel) {
-        carousel.addEventListener('mouseenter', handleMouseEnter);
-        carousel.addEventListener('mouseleave', handleMouseLeave);
-    }
-    
-    // ==================== 初始化轮播组件 ====================
-    
-    // 初始化轮播项位置
+    function nextSlide() { goToSlide(currentIndex + 1); }
+    function prevSlide() { goToSlide(currentIndex - 1); }
+    function startAutoPlay() { if (autoPlayTimer) clearInterval(autoPlayTimer); autoPlayTimer = setInterval(nextSlide, config.autoPlayInterval); isPaused = false; }
+    function stopAutoPlay() { if (autoPlayTimer) { clearInterval(autoPlayTimer); autoPlayTimer = null; } isPaused = true; }
+
+    if (prevBtn) prevBtn.addEventListener('click', function() { prevSlide(); if (!isPaused) startAutoPlay(); });
+    if (nextBtn) nextBtn.addEventListener('click', function() { nextSlide(); if (!isPaused) startAutoPlay(); });
+    indicators.forEach(function(ind, i) { ind.addEventListener('click', function() { goToSlide(i); if (!isPaused) startAutoPlay(); }); });
+    if (carousel) { carousel.addEventListener('mouseenter', stopAutoPlay); carousel.addEventListener('mouseleave', startAutoPlay); }
     goToSlide(0);
-    
-    // 启动自动播放
     startAutoPlay();
-    
-    // ==================== 键盘导航支持 ====================
-    
-    // 添加键盘左右箭头键控制
-    document.addEventListener('keydown', function(event) {
-        if (event.key === 'ArrowLeft') {
-            prevSlide();
-            if (!isPaused) {
-                startAutoPlay();
-            }
-        } else if (event.key === 'ArrowRight') {
-            nextSlide();
-            if (!isPaused) {
-                startAutoPlay();
-            }
-        }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowLeft') { prevSlide(); if (!isPaused) startAutoPlay(); }
+        else if (e.key === 'ArrowRight') { nextSlide(); if (!isPaused) startAutoPlay(); }
     });
-    
-    // ==================== 触摸滑动支持（移动端） ====================
-    
-    let touchStartX = 0;
-    let touchEndX = 0;
-    
+
+    var touchStartX = 0;
     if (carousel) {
-        carousel.addEventListener('touchstart', function(event) {
-            touchStartX = event.changedTouches[0].screenX;
-            // 触摸时暂停自动播放
-            stopAutoPlay();
-        }, { passive: true });
-        
-        carousel.addEventListener('touchend', function(event) {
-            touchEndX = event.changedTouches[0].screenX;
-            handleSwipe();
-            // 触摸结束后恢复自动播放
-            if (!isPaused) {
-                startAutoPlay();
-            }
+        carousel.addEventListener('touchstart', function(e) { touchStartX = e.changedTouches[0].screenX; stopAutoPlay(); }, { passive: true });
+        carousel.addEventListener('touchend', function(e) {
+            var diff = touchStartX - e.changedTouches[0].screenX;
+            if (Math.abs(diff) > 50) { if (diff > 0) nextSlide(); else prevSlide(); }
+            if (!isPaused) startAutoPlay();
         }, { passive: true });
     }
-    
-    /**
-     * 处理触摸滑动手势
-     */
-    function handleSwipe() {
-        const swipeThreshold = 50; // 滑动阈值（像素）
-        const diff = touchStartX - touchEndX;
-        
-        if (Math.abs(diff) > swipeThreshold) {
-            if (diff > 0) {
-                // 向左滑动，显示下一张
-                nextSlide();
-            } else {
-                // 向右滑动，显示上一张
-                prevSlide();
-            }
-        }
-    }
-    
-    // ==================== 页面可见性变化处理 ====================
-    
-    // 当页面不可见时暂停自动播放，可见时恢复
-    document.addEventListener('visibilitychange', function() {
-        if (document.hidden) {
-            stopAutoPlay();
-        } else {
-            if (!isPaused) {
-                startAutoPlay();
-            }
-        }
-    });
-    
-    // ==================== 窗口大小变化处理 ====================
-    
-    // 窗口大小变化时重新计算布局（如果需要）
-    let resizeTimer;
-    window.addEventListener('resize', function() {
-        clearTimeout(resizeTimer);
-        resizeTimer = setTimeout(function() {
-            // 确保轮播位置正确
-            goToSlide(currentIndex);
-        }, 250);
-    });
-    
-    // ==================== 导航链接平滑滚动 ====================
-    
-    // 为导航链接添加平滑滚动效果
-    const navLinks = document.querySelectorAll('.nav-list a[href^="#"]');
-    
-    navLinks.forEach(function(link) {
-        link.addEventListener('click', function(event) {
-            event.preventDefault();
-            
-            const targetId = this.getAttribute('href');
-            const targetElement = document.querySelector(targetId);
-            
-            if (targetElement) {
-                const headerHeight = document.querySelector('.header').offsetHeight;
-                const targetPosition = targetElement.offsetTop - headerHeight;
-                
-                window.scrollTo({
-                    top: targetPosition,
-                    behavior: 'smooth'
-                });
-            }
+    document.addEventListener('visibilitychange', function() { if (document.hidden) stopAutoPlay(); else if (!isPaused) startAutoPlay(); });
+
+    // Smooth scroll for nav links
+    document.querySelectorAll('.nav-list a[href^="#"]').forEach(function(link) {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            var target = document.querySelector(this.getAttribute('href'));
+            if (target) { var h = document.querySelector('.header').offsetHeight; window.scrollTo({ top: target.offsetTop - h, behavior: 'smooth' }); }
         });
     });
-    
-    // ==================== 控制台输出（开发调试用） ====================
-    
-    console.log('轮播组件初始化完成');
-    console.log('当前轮播项数量:', carouselItems.length);
-    console.log('自动播放间隔:', config.autoPlayInterval + 'ms');
+
+    // Initialize dynamic content
+    loadCases();
+    loadBlogs();
+    loadCaseDetail();
+    loadBlogDetail();
+    initContactForm();
 });
