@@ -1,11 +1,11 @@
 // ==================== API Configuration ====================
-const API_BASE = '';
+var API_BASE = '';
 
 // ==================== Toast Notification ====================
 function showToast(message, type) {
-    const existing = document.querySelector('.toast');
+    var existing = document.querySelector('.toast');
     if (existing) existing.remove();
-    const toast = document.createElement('div');
+    var toast = document.createElement('div');
     toast.className = 'toast toast-' + (type || 'success');
     toast.textContent = message;
     document.body.appendChild(toast);
@@ -13,7 +13,7 @@ function showToast(message, type) {
     setTimeout(function() { toast.classList.remove('show'); setTimeout(function() { toast.remove(); }, 300); }, 3000);
 }
 
-// ==================== Load Cases ====================
+// ==================== Load Cases (Homepage) ====================
 function loadCases() {
     var grid = document.getElementById('cases-grid');
     if (!grid) return;
@@ -22,16 +22,13 @@ function loadCases() {
         .then(function(cases) {
             if (!cases.length) { grid.innerHTML = '<div class="empty-container"><p>暂无案例</p></div>'; return; }
             grid.innerHTML = cases.map(function(c) {
-                return '<div class="case-card" onclick="window.location.href=\'./case.html?id=' + c.id + '\'">' +
-                    '<div class="case-image">' + (c.image ? '<img src="' + c.image + '" alt="' + c.title + '">' : '') + '</div>' +
-                    '<div class="case-content"><h3>' + c.title + '</h3><p>' + (c.summary || '') + '</p>' +
-                    '<span class="case-tag">' + (c.category || '') + '</span><span class="case-link">查看详情 &rarr;</span></div></div>';
+                return '<div class="case-card" onclick="window.location.href=\'./case.html?id=' + c.id + '\'"><div class="case-image">' + (c.image ? '<img src="' + c.image + '" alt="' + c.title + '">' : '') + '</div><div class="case-content"><h3>' + c.title + '</h3><p>' + (c.summary || '') + '</p><span class="case-tag">' + (c.category || '') + '</span><span class="case-link">查看详情 →</span></div></div>';
             }).join('');
         })
         .catch(function() { grid.innerHTML = '<div class="error-container"><p>加载失败，请刷新重试</p></div>'; });
 }
 
-// ==================== Load Blogs ====================
+// ==================== Load Blogs (Homepage) ====================
 function loadBlogs() {
     var grid = document.getElementById('blogs-grid');
     if (!grid) return;
@@ -40,11 +37,7 @@ function loadBlogs() {
         .then(function(blogs) {
             if (!blogs.length) { grid.innerHTML = '<div class="empty-container"><p>暂无文章</p></div>'; return; }
             grid.innerHTML = blogs.map(function(b) {
-                return '<div class="blog-card">' +
-                    '<div class="blog-content"><h3>' + b.title + '</h3>' +
-                    '<p class="blog-summary">' + (b.summary || '') + '</p>' +
-                    '<p class="blog-date">' + (b.created_at ? new Date(b.created_at).toLocaleDateString('zh-CN') : '') + '</p>' +
-                    '<a href="./blog.html?id=' + b.id + '" class="blog-link">阅读全文 &rarr;</a></div></div>';
+                return '<div class="blog-card"><div class="blog-content"><h3>' + b.title + '</h3><p class="blog-summary">' + (b.summary || '') + '</p><p class="blog-date">' + (b.created_at ? new Date(b.created_at).toLocaleDateString('zh-CN') : '') + '</p><a href="./blog.html?id=' + b.id + '" class="blog-link">阅读全文 →</a></div></div>';
             }).join('');
         })
         .catch(function() { grid.innerHTML = '<div class="error-container"><p>加载失败，请刷新重试</p></div>'; });
@@ -99,10 +92,7 @@ function loadCaseDetail() {
         .then(function(r) { if (!r.ok) throw new Error('Not found'); return r.json(); })
         .then(function(c) {
             document.title = c.title + ' - 三小只·律师团队';
-            container.innerHTML =
-                '<div class="case-header"><h1>' + c.title + '</h1>' + (c.category ? '<span class="case-tag">' + c.category + '</span>' : '') + '</div>' +
-                (c.image ? '<div class="case-image-large"><img src="' + c.image + '" alt="' + c.title + '"></div>' : '') +
-                '<div class="case-info">' + (c.content || '') + '</div>';
+            container.innerHTML = '<div class="case-header"><h1>' + c.title + '</h1>' + (c.category ? '<span class="case-tag">' + c.category + '</span>' : '') + '</div>' + (c.image ? '<div class="case-image-large"><img src="' + c.image + '" alt="' + c.title + '"></div>' : '') + '<div class="case-info">' + (c.content || '') + '</div>';
         })
         .catch(function() { container.innerHTML = '<div class="error-container"><p>案例不存在或已被删除</p></div>'; });
 }
@@ -118,22 +108,23 @@ function loadBlogDetail() {
         .then(function(r) { if (!r.ok) throw new Error('Not found'); return r.json(); })
         .then(function(b) {
             document.title = b.title + ' - 三小只·律师团队';
-            container.innerHTML =
-                '<div class="case-header"><h1>' + b.title + '</h1>' +
-                '<p class="blog-date">' + (b.created_at ? new Date(b.created_at).toLocaleDateString('zh-CN') : '') + '</p></div>' +
-                '<div class="case-info">' + (b.content || '') + '</div>';
+            container.innerHTML = '<div class="case-header"><h1>' + b.title + '</h1><p class="blog-date">' + (b.created_at ? new Date(b.created_at).toLocaleDateString('zh-CN') : '') + '</p></div><div class="case-info">' + (b.content || '') + '</div>';
         })
         .catch(function() { container.innerHTML = '<div class="error-container"><p>文章不存在或已被删除</p></div>'; });
 }
 
 // ==================== Carousel Component ====================
-document.addEventListener('DOMContentLoaded', function() {
+function initCarousel() {
     var carousel = document.querySelector('.carousel');
     var carouselTrack = document.querySelector('.carousel-track');
     var carouselItems = document.querySelectorAll('.carousel-item');
     var prevBtn = document.querySelector('.prev-btn');
     var nextBtn = document.querySelector('.next-btn');
     var indicators = document.querySelectorAll('.indicator');
+
+    // Skip if no carousel on this page
+    if (!carousel || !carouselTrack || !carouselItems.length) return;
+
     var currentIndex = 0;
     var autoPlayTimer = null;
     var isPaused = false;
@@ -155,7 +146,9 @@ document.addEventListener('DOMContentLoaded', function() {
     if (prevBtn) prevBtn.addEventListener('click', function() { prevSlide(); if (!isPaused) startAutoPlay(); });
     if (nextBtn) nextBtn.addEventListener('click', function() { nextSlide(); if (!isPaused) startAutoPlay(); });
     indicators.forEach(function(ind, i) { ind.addEventListener('click', function() { goToSlide(i); if (!isPaused) startAutoPlay(); }); });
-    if (carousel) { carousel.addEventListener('mouseenter', stopAutoPlay); carousel.addEventListener('mouseleave', startAutoPlay); }
+    carousel.addEventListener('mouseenter', stopAutoPlay);
+    carousel.addEventListener('mouseleave', startAutoPlay);
+
     goToSlide(0);
     startAutoPlay();
 
@@ -165,26 +158,35 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     var touchStartX = 0;
-    if (carousel) {
-        carousel.addEventListener('touchstart', function(e) { touchStartX = e.changedTouches[0].screenX; stopAutoPlay(); }, { passive: true });
-        carousel.addEventListener('touchend', function(e) {
-            var diff = touchStartX - e.changedTouches[0].screenX;
-            if (Math.abs(diff) > 50) { if (diff > 0) nextSlide(); else prevSlide(); }
-            if (!isPaused) startAutoPlay();
-        }, { passive: true });
-    }
-    document.addEventListener('visibilitychange', function() { if (document.hidden) stopAutoPlay(); else if (!isPaused) startAutoPlay(); });
+    carousel.addEventListener('touchstart', function(e) { touchStartX = e.changedTouches[0].screenX; stopAutoPlay(); }, { passive: true });
+    carousel.addEventListener('touchend', function(e) {
+        var diff = touchStartX - e.changedTouches[0].screenX;
+        if (Math.abs(diff) > 50) { if (diff > 0) nextSlide(); else prevSlide(); }
+        if (!isPaused) startAutoPlay();
+    }, { passive: true });
 
-    // Smooth scroll for nav links
+    document.addEventListener('visibilitychange', function() { if (document.hidden) stopAutoPlay(); else if (!isPaused) startAutoPlay(); });
+}
+
+// ==================== Smooth Scroll for Nav Links ====================
+function initSmoothScroll() {
     document.querySelectorAll('.nav-list a[href^="#"]').forEach(function(link) {
         link.addEventListener('click', function(e) {
             e.preventDefault();
             var target = document.querySelector(this.getAttribute('href'));
-            if (target) { var h = document.querySelector('.header').offsetHeight; window.scrollTo({ top: target.offsetTop - h, behavior: 'smooth' }); }
+            if (target) {
+                var header = document.querySelector('.header');
+                var h = header ? header.offsetHeight : 0;
+                window.scrollTo({ top: target.offsetTop - h, behavior: 'smooth' });
+            }
         });
     });
+}
 
-    // Initialize dynamic content
+// ==================== Initialize Everything on DOM Ready ====================
+document.addEventListener('DOMContentLoaded', function() {
+    initCarousel();
+    initSmoothScroll();
     loadCases();
     loadBlogs();
     loadCaseDetail();
